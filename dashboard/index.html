@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAN Bus Saldırı Tespit Sistemi</title>
+<script src="/static/chart.umd.min.js"></script>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1d2330; --muted:#677084; --border:#e3e6ec;
+          --ok:#1f9d55; --ok-bg:#e7f6ee; --bad:#d64545; --bad-bg:#fdecec; --accent:#3b6fd8; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12151b; --card:#1b1f27; --text:#e6e9ef; --muted:#97a0b2; --border:#2a303b;
+            --ok:#3ccf7c; --ok-bg:#183326; --bad:#ff6b6b; --bad-bg:#3a1d1f; --accent:#6f9bff; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; justify-content:space-between; padding:16px 24px; border-bottom:1px solid var(--border); background:var(--card); }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  .conn { font-size:13px; color:var(--muted); display:flex; gap:8px; align-items:center; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--muted); display:inline-block; }
+  .dot.on { background:var(--ok); }
+  main { padding:20px 24px; display:grid; gap:16px; grid-template-columns:repeat(12,1fr); max-width:1400px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .status { grid-column:span 4; display:flex; flex-direction:column; justify-content:center; transition:background .3s; }
+  .status.ok { background:var(--ok-bg); border-color:var(--ok); }
+  .status.bad { background:var(--bad-bg); border-color:var(--bad); }
+  .status .label { font-size:13px; color:var(--muted); }
+  .status .value { font-size:34px; font-weight:700; margin-top:4px; }
+  .status.ok .value { color:var(--ok); } .status.bad .value { color:var(--bad); }
+  .status .sub { font-size:13px; color:var(--muted); margin-top:6px; }
+  .kpis { grid-column:span 8; display:grid; grid-template-columns:repeat(5,1fr); gap:12px; }
+  .kpi .label { font-size:12px; color:var(--muted); }
+  .kpi .value { font-size:24px; font-weight:600; margin-top:6px; font-variant-numeric:tabular-nums; }
+  .chart { grid-column:span 6; }
+  .chart h2, .table h2, .types h2 { font-size:14px; margin:0 0 10px; font-weight:600; }
+  .chart canvas { width:100% !important; height:220px !important; }
+  .table { grid-column:span 8; overflow:auto; }
+  .types { grid-column:span 4; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  th { color:var(--muted); font-weight:500; }
+  .pill { padding:2px 8px; border-radius:999px; background:var(--bad-bg); color:var(--bad); font-size:12px; }
+  .bar { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13px; }
+  .bar .name { width:150px; overflow:hidden; text-overflow:ellipsis; }
+  .bar .track { flex:1; height:10px; background:var(--border); border-radius:6px; overflow:hidden; }
+  .bar .fill { height:100%; background:var(--bad); }
+  .bar .n { width:40px; text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); }
+  .empty { color:var(--muted); font-size:13px; }
+  .banner { grid-column:span 12; padding:10px 14px; border-radius:10px; font-size:14px; font-weight:600;
+            background:#fff4d6; color:#7a4b00; border:1px solid #f0c454; display:none; }
+  .banner.show { display:block; }
+  .banner.stale { background:var(--bad-bg); color:var(--bad); border-color:var(--bad); }
+  .status.paused { background:var(--border); }
+  .controls { grid-column:span 8; }
+  .controls h2, .cmds h2 { font-size:14px; margin:0 0 12px; font-weight:600; }
+  .crow { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; margin-bottom:14px; }
+  .crow > label { font-size:13px; color:var(--muted); min-width:150px; }
+  .seg { display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; flex-wrap:wrap; }
+  .seg button, .btn { font:inherit; font-size:13px; padding:7px 12px; border:0; background:var(--card); color:var(--text); cursor:pointer; min-height:34px; }
+  .seg button + button { border-left:1px solid var(--border); }
+  .seg button.on { background:var(--accent); color:#fff; }
+  .btn { border:1px solid var(--border); border-radius:8px; }
+  .btn.warn { border-color:var(--bad); color:var(--bad); }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  input[type=range] { width:220px; }
+  .sens { font-variant-numeric:tabular-nums; font-size:13px; min-width:64px; }
+  .simonly { display:none; } .simonly.show { display:flex; }
+  .auth { display:none; gap:8px; align-items:center; font-size:13px; } .auth.show { display:flex; }
+  .auth input { font:inherit; font-size:14px; padding:6px 8px; border:1px solid var(--border); border-radius:6px; background:var(--card); color:var(--text); }
+  .cmds { grid-column:span 4; }
+  .cmd { font-size:13px; padding:6px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; gap:8px; }
+  .cmd .st { font-size:12px; white-space:nowrap; }
+  .cmd .st.ok { color:var(--ok); } .cmd .st.wait { color:#b7791f; }
+  .msg { font-size:13px; color:var(--bad); min-height:18px; }
+  @media (max-width: 900px) { .status,.kpis,.chart,.table,.types,.controls,.cmds { grid-column:span 12; } .kpis { grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>CAN Bus Saldırı Tespit Sistemi</h1>
+  <div class="conn"><span id="dot" class="dot"></span><span id="conn">bağlanıyor…</span></div>
+</header>
+<main>
+  <div id="simBanner" class="banner">SİMÜLASYON — Bu veriler yazılımsal CAN trafik simülatöründen geliyor (gerçek araç/donanım verisi değildir).</div>
+  <div id="staleBanner" class="banner stale">Veri gelmiyor — IDS'ten son olay alınalı <span id="staleS">?</span> sn oldu. Pi/IDS bağlantısını kontrol edin.</div>
+  <section id="status" class="card status">
+    <div class="label">Anlık durum</div>
+    <div id="statusValue" class="value">—</div>
+    <div id="statusSub" class="sub">Veri bekleniyor</div>
+  </section>
+  <section class="kpis">
+    <div class="card kpi"><div class="label">Kare/sn</div><div id="kFps" class="value">—</div></div>
+    <div class="card kpi"><div class="label">İncelenen pencere</div><div id="kWin" class="value">0</div></div>
+    <div class="card kpi"><div class="label">Alarm</div><div id="kAlert" class="value">0</div></div>
+    <div class="card kpi"><div class="label">Alarm oranı</div><div id="kRate" class="value">—</div></div>
+    <div class="card kpi"><div class="label">Çıkarım süresi</div><div id="kMs" class="value">—</div></div>
+  </section>
+  <section class="card controls" aria-label="Kontrol paneli">
+    <h2>Kontrol paneli</h2>
+    <div class="crow"><label>Algılama modu</label>
+      <div class="seg" id="segMode">
+        <button data-v="hybrid">Hibrit (kural + IF + RF)</button><button data-v="unsupervised">Öğretmensiz (kural + IF)</button><button data-v="rf">Yalnız Random Forest</button>
+      </div></div>
+    <div class="crow"><label for="sens">IF eşik kaydırma</label>
+      <input id="sens" type="range" min="-0.1" max="0.1" step="0.005" value="0"><span id="sensV" class="sens">+0.000</span>
+      <button class="btn" id="sensApply">Uygula</button>
+      <span style="font-size:12px;color:var(--muted)">+ daha hassas · − daha az yanlış alarm</span></div>
+    <div class="crow"><label>IDS</label>
+      <button class="btn" id="pauseBtn">Duraklat</button>
+      <button class="btn warn" id="resetBtn">İstatistikleri sıfırla</button></div>
+    <div class="crow simonly" id="simRow"><label>Simülasyon senaryosu</label>
+      <div class="seg" id="segSim">
+        <button data-v="auto">Otomatik döngü</button><button data-v="normal">Normal</button><button data-v="dos">DoS</button><button data-v="fuzzy">Fuzzing</button><button data-v="spoof">Spoof</button><button data-v="replay">Replay</button>
+      </div></div>
+    <div class="auth" id="authRow"><label for="adminTok">Yönetici anahtarı</label><input id="adminTok" type="password" autocomplete="off"><button class="btn" id="authSave">Kaydet</button></div>
+    <div class="msg" id="ctlMsg" role="status"></div>
+  </section>
+  <section class="card cmds"><h2>Komut geçmişi</h2><div id="cmds" class="empty">Henüz komut yok</div></section>
+  <section class="card chart"><h2>Trafik yoğunluğu (kare/sn)</h2><canvas id="cFps"></canvas></section>
+  <section class="card chart"><h2>Isolation Forest anomali skoru</h2><canvas id="cIf"></canvas></section>
+  <section class="card table">
+    <h2>Son alarmlar</h2>
+    <table><thead><tr><th>Saat</th><th>Tür</th><th>Kare/sn</th><th>IF skoru</th><th>RF tahmini</th><th>Kurallar</th></tr></thead>
+    <tbody id="alerts"><tr><td colspan="6" class="empty">Henüz alarm yok</td></tr></tbody></table>
+  </section>
+  <section class="card types"><h2>Saldırı türleri</h2><div id="types" class="empty">Henüz alarm yok</div></section>
+</main>
+<script>
+const N = 300;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmtTime = ts => new Date(ts * 1000).toLocaleTimeString('tr-TR');
+let events = [], stats = {windows:0, alerts:0, by_type:{}};
+
+function mkChart(id, color) {
+  if (typeof Chart === 'undefined') return null;
+  return new Chart(document.getElementById(id), {
+    type: 'line',
+    data: { labels: [], datasets: [{ data: [], borderColor: color, borderWidth: 1.5, pointRadius: [], pointBackgroundColor: css('--bad'), tension: 0.2, fill: false }] },
+    options: { animation: false, responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { maxTicksLimit: 6, color: css('--muted') }, grid: { display: false } },
+                y: { ticks: { color: css('--muted') }, grid: { color: css('--border') } } } }
+  });
+}
+const cFps = mkChart('cFps', css('--accent'));
+const cIf = mkChart('cIf', '#8a5cf6');
+if (cIf) cIf.data.datasets.push({ data: [], borderColor: css('--muted'), borderDash: [5, 4], borderWidth: 1, pointRadius: 0, fill: false });
+
+function redrawCharts() {
+  const ev = events.slice(-N);
+  const labels = ev.map(e => fmtTime(e.ts));
+  const radius = ev.map(e => e.alert ? 2.5 : 0);
+  if (cFps) {
+    cFps.data.labels = labels; cFps.data.datasets[0].data = ev.map(e => e.fps);
+    cFps.data.datasets[0].pointRadius = radius; cFps.update();
+  }
+  if (cIf) {
+    cIf.data.labels = labels; cIf.data.datasets[0].data = ev.map(e => e.if_score);
+    cIf.data.datasets[0].pointRadius = radius;
+    cIf.data.datasets[1].data = ev.map(e => e.if_threshold); cIf.update();
+  }
+}
+
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lastEventAt = 0, serverSkew = 0;
+function renderStatus(e) {
+  const box = document.getElementById('status');
+  box.classList.toggle('ok', !e.alert && !e.paused); box.classList.toggle('bad', !!e.alert); box.classList.toggle('paused', !!e.paused);
+  document.getElementById('statusValue').textContent = e.paused ? 'DURAKLATILDI' : e.alert ? 'SALDIRI' : 'NORMAL';
+  const truth = e.simulated && e.sim_attack ? ` · enjekte edilen: ${e.sim_attack}` : '';
+  document.getElementById('statusSub').textContent = (e.alert
+    ? `Tür: ${e.attack_type} · ${fmtTime(e.ts)}` : `Son pencere: ${fmtTime(e.ts)} · ${e.source || ''}`) + ` · mod: ${e.mode || '-'}` + truth;
+  document.getElementById('simBanner').classList.toggle('show', !!e.simulated);
+  document.getElementById('simRow').classList.toggle('show', e.sim_attack !== null && e.sim_attack !== undefined);
+  lastEventAt = Date.now();
+  document.getElementById('kFps').textContent = Math.round(e.fps);
+  document.getElementById('kMs').textContent = e.infer_ms.toFixed(1) + ' ms';
+}
+
+function renderStats() {
+  document.getElementById('kWin').textContent = stats.windows;
+  document.getElementById('kAlert').textContent = stats.alerts;
+  document.getElementById('kRate').textContent = stats.windows ? (100 * stats.alerts / stats.windows).toFixed(1) + '%' : '—';
+  const entries = Object.entries(stats.by_type || {}).sort((a, b) => b[1] - a[1]);
+  const box = document.getElementById('types');
+  if (!entries.length) { box.className = 'empty'; box.textContent = 'Henüz alarm yok'; return; }
+  const max = entries[0][1]; box.className = '';
+  box.innerHTML = entries.map(([k, v]) => `<div class="bar"><span class="name" title="${esc(k)}">${esc(k)}</span>
+    <span class="track"><span class="fill" style="display:block;width:${100 * v / max}%"></span></span><span class="n">${v}</span></div>`).join('');
+}
+
+let alertRows = [];
+function renderAlerts() {
+  const tb = document.getElementById('alerts');
+  if (!alertRows.length) return;
+  tb.innerHTML = alertRows.slice(-15).reverse().map(e => {
+    const rules = Object.entries(e.rules || {}).filter(([, v]) => v).map(([k]) => k).join(', ') || '—';
+    return `<tr><td>${fmtTime(e.ts)}</td><td><span class="pill">${esc(e.attack_type)}</span></td><td>${Math.round(e.fps)}</td>
+      <td>${e.if_score.toFixed(3)}</td><td>${esc(e.rf_class)} (${(100 * e.rf_conf).toFixed(0)}%)</td><td>${esc(rules)}</td></tr>`;
+  }).join('');
+}
+
+function onEvent(e) {
+  events.push(e); if (events.length > N * 2) events = events.slice(-N);
+  stats.windows += 1;
+  if (e.alert) { stats.alerts += 1; stats.by_type[e.attack_type] = (stats.by_type[e.attack_type] || 0) + 1; alertRows.push(e); }
+  renderStatus(e); renderStats(); renderAlerts();
+}
+
+let pending = false;
+function scheduleCharts() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; redrawCharts(); }); } }
+
+function connect() {
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onopen = () => { document.getElementById('dot').classList.add('on'); document.getElementById('conn').textContent = 'sunucuya bağlı'; };
+  ws.onclose = () => { document.getElementById('dot').classList.remove('on'); document.getElementById('conn').textContent = 'bağlantı koptu, yeniden deneniyor…'; setTimeout(connect, 2000); };
+  ws.onmessage = m => {
+    const msg = JSON.parse(m.data);
+    if (msg.type === 'init' || msg.type === 'reset') {
+      events = msg.events || []; alertRows = msg.alerts || []; stats = msg.stats;
+      if (events.length) renderStatus(events[events.length - 1]);
+      if (msg.type === 'reset') { document.getElementById('alerts').innerHTML = '<tr><td colspan="6" class="empty">Henüz alarm yok</td></tr>'; }
+      renderStats(); renderAlerts(); scheduleCharts(); renderConfig(msg.config, msg.commands);
+    } else if (msg.type === 'event') { onEvent(msg.event); scheduleCharts(); }
+    else if (msg.type === 'config') { renderConfig(msg.config, msg.commands); }
+  };
+}
+// ---- kontrol paneli
+let cfg = {}, adminToken = '';
+try { adminToken = sessionStorage.getItem('canids_admin') || ''; } catch (_) {}
+function renderConfig(c, cmds) {
+  if (c) {
+    cfg = c;
+    document.querySelectorAll('#segMode button').forEach(b => b.classList.toggle('on', b.dataset.v === c.mode));
+    document.querySelectorAll('#segSim button').forEach(b => b.classList.toggle('on', b.dataset.v === c.sim_attack));
+    document.getElementById('pauseBtn').textContent = c.paused ? 'Devam ettir' : 'Duraklat';
+    if (document.activeElement !== document.getElementById('sens')) {
+      document.getElementById('sens').value = c.sensitivity; showSens();
+    }
+  }
+  if (cmds) {
+    const box = document.getElementById('cmds');
+    if (!cmds.length) { box.className = 'empty'; box.textContent = 'Henüz komut yok'; return; }
+    box.className = '';
+    box.innerHTML = cmds.slice(-10).reverse().map(c => {
+      const ok = c.status === 'uygulandı';
+      const lag = ok && c.applied_at ? ` (${(c.applied_at - c.ts).toFixed(1)} sn)` : '';
+      return `<div class="cmd"><span>${fmtTime(c.ts)} · ${esc(c.label)}</span><span class="st ${ok ? 'ok' : 'wait'}">${ok ? 'uygulandı' + lag : 'IDS bekleniyor…'}</span></div>`;
+    }).join('');
+  }
+}
+function showSens() { const v = +document.getElementById('sens').value; document.getElementById('sensV').textContent = (v >= 0 ? '+' : '') + v.toFixed(3); }
+async function send(action, value) {
+  const m = document.getElementById('ctlMsg'); m.textContent = '';
+  try {
+    const r = await fetch('/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Token': adminToken },
+      body: JSON.stringify({ action, value }) });
+    if (r.status === 401) { document.getElementById('authRow').classList.add('show'); m.textContent = 'Komut için yönetici anahtarı gerekli.'; return; }
+    if (!r.ok) { const j = await r.json().catch(() => ({})); m.textContent = 'Komut reddedildi: ' + (j.detail || r.status); return; }
+  } catch (e) { m.textContent = 'Sunucuya ulaşılamadı, komut gönderilemedi.'; }
+}
+document.querySelectorAll('#segMode button').forEach(b => b.addEventListener('click', () => send('set_mode', b.dataset.v)));
+document.querySelectorAll('#segSim button').forEach(b => b.addEventListener('click', () => send('sim_attack', b.dataset.v)));
+document.getElementById('sens').addEventListener('input', showSens);
+document.getElementById('sensApply').addEventListener('click', () => send('set_sensitivity', +document.getElementById('sens').value));
+document.getElementById('pauseBtn').addEventListener('click', () => send(cfg.paused ? 'resume' : 'pause'));
+document.getElementById('resetBtn').addEventListener('click', () => send('reset_stats'));
+document.getElementById('authSave').addEventListener('click', () => {
+  adminToken = document.getElementById('adminTok').value; try { sessionStorage.setItem('canids_admin', adminToken); } catch (_) {}
+  document.getElementById('ctlMsg').textContent = 'Anahtar kaydedildi, komutu tekrar deneyin.';
+});
+// veri kesintisi uyarısı
+setInterval(() => {
+  const s = lastEventAt ? (Date.now() - lastEventAt) / 1000 : 0;
+  const stale = lastEventAt > 0 && s > 3;
+  document.getElementById('staleBanner').classList.toggle('show', stale);
+  if (stale) {
+    const box = document.getElementById('status'); box.classList.remove('ok', 'bad'); box.classList.add('paused');
+    document.getElementById('statusValue').textContent = 'VERİ YOK';
+  }
+  document.getElementById('staleS').textContent = Math.round(s);
+}, 1000);
+connect();
+</script>
+</body>
+</html>

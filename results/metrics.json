@@ -1,0 +1,197 @@
+{
+  "data": {
+    "train_windows": 4499,
+    "test_windows": 1999,
+    "window_s": 0.2,
+    "test_attack_ratio": 0.4302,
+    "test_segments": 19,
+    "note": "replay saldirisi egitimde yok, yalnizca testte"
+  },
+  "rules": {
+    "precision": 1.0,
+    "recall": 0.9953,
+    "f1": 0.9977,
+    "fpr": 0.0,
+    "tp": 856,
+    "fp": 0,
+    "tn": 1139,
+    "fn": 4,
+    "recall_by_type": {
+      "dos": 1.0,
+      "fuzzy": 1.0,
+      "replay": 0.9887,
+      "spoof": 0.9902
+    },
+    "latency": {
+      "mean_s": 0.121,
+      "median_s": 0.136,
+      "max_s": 0.263,
+      "detected": 19,
+      "missed": 0
+    }
+  },
+  "isolation_forest": {
+    "precision": 0.9893,
+    "recall": 0.5395,
+    "f1": 0.6983,
+    "fpr": 0.0044,
+    "tp": 464,
+    "fp": 5,
+    "tn": 1134,
+    "fn": 396,
+    "recall_by_type": {
+      "dos": 0.9762,
+      "fuzzy": 0.5595,
+      "replay": 0.2034,
+      "spoof": 0.2696
+    },
+    "latency": {
+      "mean_s": 0.784,
+      "median_s": 0.347,
+      "max_s": 3.814,
+      "detected": 19,
+      "missed": 0
+    },
+    "threshold": -0.08654
+  },
+  "unsupervised": {
+    "precision": 0.9942,
+    "recall": 0.9953,
+    "f1": 0.9948,
+    "fpr": 0.0044,
+    "tp": 856,
+    "fp": 5,
+    "tn": 1134,
+    "fn": 4,
+    "recall_by_type": {
+      "dos": 1.0,
+      "fuzzy": 1.0,
+      "replay": 0.9887,
+      "spoof": 0.9902
+    },
+    "latency": {
+      "mean_s": 0.121,
+      "median_s": 0.136,
+      "max_s": 0.263,
+      "detected": 19,
+      "missed": 0
+    }
+  },
+  "random_forest": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "fpr": 0.0,
+    "tp": 860,
+    "fp": 0,
+    "tn": 1139,
+    "fn": 0,
+    "recall_by_type": {
+      "dos": 1.0,
+      "fuzzy": 1.0,
+      "replay": 1.0,
+      "spoof": 1.0
+    },
+    "latency": {
+      "mean_s": 0.121,
+      "median_s": 0.136,
+      "max_s": 0.263,
+      "detected": 19,
+      "missed": 0
+    },
+    "report": {
+      "normal": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 1139.0
+      },
+      "dos": {
+        "precision": 1.0,
+        "recall": 0.996031746031746,
+        "f1-score": 0.9980119284294234,
+        "support": 252.0
+      },
+      "fuzzy": {
+        "precision": 0.9956140350877193,
+        "recall": 1.0,
+        "f1-score": 0.9978021978021978,
+        "support": 227.0
+      },
+      "spoof": {
+        "precision": 0.5354330708661418,
+        "recall": 1.0,
+        "f1-score": 0.6974358974358974,
+        "support": 204.0
+      },
+      "replay": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 177.0
+      },
+      "accuracy": 0.9109554777388694,
+      "macro avg": {
+        "precision": 0.7062094211907721,
+        "recall": 0.7992063492063493,
+        "f1-score": 0.7386500047335037,
+        "support": 1999.0
+      },
+      "weighted avg": {
+        "precision": 0.863548140280943,
+        "recall": 0.9109554777388694,
+        "f1-score": 0.8800785532477423,
+        "support": 1999.0
+      }
+    }
+  },
+  "hybrid": {
+    "precision": 0.9942,
+    "recall": 1.0,
+    "f1": 0.9971,
+    "fpr": 0.0044,
+    "tp": 860,
+    "fp": 5,
+    "tn": 1134,
+    "fn": 0,
+    "recall_by_type": {
+      "dos": 1.0,
+      "fuzzy": 1.0,
+      "replay": 1.0,
+      "spoof": 1.0
+    },
+    "latency": {
+      "mean_s": 0.121,
+      "median_s": 0.136,
+      "max_s": 0.263,
+      "detected": 19,
+      "missed": 0
+    }
+  },
+  "feature_importance": {
+    "n_unique_ids": 0.1495,
+    "byte_mean": 0.1386,
+    "iat_mean": 0.1286,
+    "n_frames": 0.1268,
+    "id_entropy": 0.126,
+    "counter_viol_frac": 0.1148,
+    "frac_unknown": 0.104,
+    "byte_std": 0.0589,
+    "iat_std": 0.0174,
+    "iat_max": 0.0161,
+    "cnt_1A0": 0.007,
+    "cnt_2B0": 0.0066,
+    "iat_min": 0.003,
+    "cnt_3C0": 0.0014,
+    "cnt_0C0": 0.0006,
+    "checksum_fail_frac": 0.0004,
+    "cnt_4D0": 0.0,
+    "cnt_5E0": 0.0
+  },
+  "inference_benchmark_this_host": {
+    "features_ms": 0.249,
+    "iforest_ms": 9.797,
+    "rf_ms": 4.859,
+    "windows": 300
+  }
+}
