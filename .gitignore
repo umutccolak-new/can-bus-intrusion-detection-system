@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+logs/*.jsonl
+data/*.csv
+data/*.schedule.json
+!data/.gitkeep
+.env
+.pytest_cache/
+
+# Pi'de indirilen tunel programi (36 MB), depoya eklenmez
+cloudflared
